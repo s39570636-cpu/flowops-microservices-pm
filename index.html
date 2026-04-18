@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>FlowOps | Microservices Project Management</title>
+  <meta name="description" content="Enterprise project management tool with microservices architecture, RabbitMQ async tasks, JWT auth, and real-time WebSocket notifications." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <!-- Auth Screen -->
+  <div class="auth-screen" id="auth-screen">
+    <div class="auth-bg"></div>
+    <div class="auth-card">
+      <div class="auth-logo">FlowOps</div>
+      <div class="auth-subtitle">Enterprise Project Management</div>
+      <div class="auth-tabs">
+        <button class="auth-tab active" id="tab-login">Login</button>
+        <button class="auth-tab" id="tab-signup">Sign Up</button>
+      </div>
+      <div class="auth-form" id="auth-form">
+        <div class="form-group">
+          <label>Email</label>
+          <input type="email" id="auth-email" value="ashish@flowops.dev" class="auth-input" />
+        </div>
+        <div class="form-group">
+          <label>Password</label>
+          <input type="password" id="auth-password" value="password123" class="auth-input" />
+        </div>
+        <button class="auth-btn" id="auth-submit">Login with JWT</button>
+        <div class="auth-demo-note">Demo: any credentials work</div>
+      </div>
+      <div class="microservices-info">
+        <div class="ms-title">Running Services</div>
+        <div class="ms-list" id="ms-auth-list"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Main App -->
+  <div class="app" id="main-app" style="display:none">
+    <!-- Sidebar -->
+    <nav class="sidebar">
+      <div class="sidebar-logo">FlowOps</div>
+      <div class="sidebar-user" id="sidebar-user">
+        <div class="sidebar-avatar" id="sb-avatar">AU</div>
+        <div>
+          <div class="sb-name" id="sb-name">Loading...</div>
+          <div class="sb-role">Admin</div>
+        </div>
+        <div class="online-dot"></div>
+      </div>
+      <nav class="sidebar-nav">
+        <a class="sb-link active" data-view="dashboard"><span>📊</span> Dashboard</a>
+        <a class="sb-link" data-view="kanban"><span>📋</span> Kanban Board</a>
+        <a class="sb-link" data-view="timeline"><span>📅</span> Timeline</a>
+        <a class="sb-link" data-view="services"><span>⚙️</span> Services</a>
+        <a class="sb-link" data-view="queue"><span>🐇</span> RabbitMQ</a>
+        <a class="sb-link" data-view="team"><span>👥</span> Team</a>
+        <a class="sb-link" data-view="settings"><span>🔧</span> Settings</a>
+      </nav>
+      <div class="sidebar-bottom">
+        <div class="jwt-display">
+          <div class="jwt-label">JWT Token</div>
+          <div class="jwt-val" id="jwt-display-val">—</div>
+        </div>
+        <button class="logout-btn" id="logout-btn">Logout</button>
+      </div>
+    </nav>
+
+    <!-- Main Content -->
+    <div class="main-content">
+      <!-- Top bar -->
+      <header class="app-header">
+        <div class="header-left">
+          <h1 class="page-title" id="page-title">Dashboard</h1>
+          <div class="breadcrumb" id="breadcrumb">FlowOps / Dashboard</div>
+        </div>
+        <div class="header-right">
+          <div class="ws-indicator" id="ws-indicator">
+            <div class="ws-pulse"></div>
+            <span>WS Connected</span>
+          </div>
+          <button class="btn-new-task" id="btn-new-task">+ New Task</button>
+          <div class="notif-btn" id="notif-btn">
+            🔔
+            <span class="notif-count" id="notif-count">0</span>
+          </div>
+        </div>
+      </header>
+
+      <!-- Views -->
+      <div class="view-container">
+
+        <!-- DASHBOARD -->
+        <div class="view active" id="view-dashboard">
+          <div class="dash-kpis" id="dash-kpis"></div>
+          <div class="dash-grid">
+            <div class="dash-widget">
+              <div class="widget-title">Task Velocity</div>
+              <canvas id="velocity-chart" height="180"></canvas>
+            </div>
+            <div class="dash-widget">
+              <div class="widget-title">Sprint Burndown</div>
+              <canvas id="burndown-chart" height="180"></canvas>
+            </div>
+            <div class="dash-widget wide">
+              <div class="widget-title">Recent Activity</div>
+              <div class="activity-list" id="dash-activity"></div>
+            </div>
+            <div class="dash-widget">
+              <div class="widget-title">Team Workload</div>
+              <canvas id="workload-chart" height="180"></canvas>
+            </div>
+          </div>
+        </div>
+
+        <!-- KANBAN -->
+        <div class="view" id="view-kanban">
+          <div class="kanban-header">
+            <div class="sprint-info">
+              <span class="sprint-badge">Sprint 7</span>
+              <span class="sprint-dates">Apr 14 — Apr 28, 2026</span>
+            </div>
+            <div class="kanban-actions">
+              <button class="btn-sm" id="btn-filter-kanban">Filter</button>
+              <button class="btn-sm" id="btn-sprint-report">Sprint Report</button>
+            </div>
+          </div>
+          <div class="kanban-board" id="kanban-board"></div>
+        </div>
+
+        <!-- TIMELINE -->
+        <div class="view" id="view-timeline">
+          <div class="timeline-header">
+            <div class="timeline-title">Project Timeline — Q2 2026</div>
+          </div>
+          <div class="timeline-container" id="timeline-container"></div>
+        </div>
+
+        <!-- SERVICES (Microservices Monitor) -->
+        <div class="view" id="view-services">
+          <div class="services-grid" id="services-grid"></div>
+          <div class="services-logs">
+            <div class="logs-title">Live Service Logs</div>
+            <div class="log-feed" id="log-feed"></div>
+          </div>
+        </div>
+
+        <!-- RABBITMQ -->
+        <div class="view" id="view-queue">
+          <div class="queue-overview" id="queue-overview"></div>
+          <div class="queue-grid">
+            <div class="queue-widget">
+              <div class="widget-title">Message Throughput</div>
+              <canvas id="queue-chart" height="200"></canvas>
+            </div>
+            <div class="queue-widget">
+              <div class="widget-title">Queue Messages</div>
+              <div class="queue-list" id="queue-list"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- TEAM -->
+        <div class="view" id="view-team">
+          <div class="team-grid" id="team-grid"></div>
+        </div>
+
+        <!-- SETTINGS -->
+        <div class="view" id="view-settings">
+          <div class="settings-grid">
+            <div class="settings-card">
+              <div class="settings-title">JWT Configuration</div>
+              <div class="settings-row"><span>Algorithm</span><span class="settings-val">HS256</span></div>
+              <div class="settings-row"><span>Expiry</span><span class="settings-val">24h</span></div>
+              <div class="settings-row"><span>Refresh Token</span><span class="settings-val">7d</span></div>
+              <div class="settings-row"><span>Issuer</span><span class="settings-val">flowops.dev</span></div>
+            </div>
+            <div class="settings-card">
+              <div class="settings-title">RabbitMQ Config</div>
+              <div class="settings-row"><span>Host</span><span class="settings-val">rabbitmq:5672</span></div>
+              <div class="settings-row"><span>Exchange</span><span class="settings-val">flowops.direct</span></div>
+              <div class="settings-row"><span>Queues</span><span class="settings-val">5 active</span></div>
+              <div class="settings-row"><span>Consumers</span><span class="settings-val">12</span></div>
+            </div>
+            <div class="settings-card">
+              <div class="settings-title">Microservices</div>
+              <div class="settings-row"><span>Auth Service</span><span class="settings-val status-green">Running</span></div>
+              <div class="settings-row"><span>Task Service</span><span class="settings-val status-green">Running</span></div>
+              <div class="settings-row"><span>Notif Service</span><span class="settings-val status-green">Running</span></div>
+              <div class="settings-row"><span>API Gateway</span><span class="settings-val status-green">Running</span></div>
+            </div>
+            <div class="settings-card">
+              <div class="settings-title">WebSocket</div>
+              <div class="settings-row"><span>Server</span><span class="settings-val">ws://api:8000</span></div>
+              <div class="settings-row"><span>Connected Clients</span><span class="settings-val" id="ws-clients">1</span></div>
+              <div class="settings-row"><span>Events/min</span><span class="settings-val" id="ws-events">0</span></div>
+              <div class="settings-row"><span>Uptime</span><span class="settings-val" id="ws-uptime">0s</span></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Notification Drawer -->
+    <div class="notif-drawer" id="notif-drawer" style="display:none">
+      <div class="notif-drawer-header">
+        <span>Notifications</span>
+        <button class="mark-all-read" id="mark-all-read">Mark all read</button>
+      </div>
+      <div class="notif-list" id="notif-list"></div>
+    </div>
+  </div>
+
+  <!-- New Task Modal -->
+  <div class="modal-overlay" id="task-modal" style="display:none">
+    <div class="task-modal-inner">
+      <div class="modal-header">
+        <h3>Create New Task</h3>
+        <button class="modal-close-btn" id="task-modal-close">×</button>
+      </div>
+      <div class="task-form">
+        <div class="form-group"><label>Title</label><input class="form-input" id="task-title" placeholder="Task title..." /></div>
+        <div class="form-group"><label>Description</label><textarea class="form-input" id="task-desc" rows="3" placeholder="Describe the task..."></textarea></div>
+        <div class="form-row">
+          <div class="form-group"><label>Assignee</label><select class="form-input" id="task-assignee"></select></div>
+          <div class="form-group"><label>Priority</label>
+            <select class="form-input" id="task-priority">
+              <option value="low">Low</option>
+              <option value="medium" selected>Medium</option>
+              <option value="high">High</option>
+              <option value="critical">Critical</option>
+            </select>
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-group"><label>Column</label>
+            <select class="form-input" id="task-column">
+              <option value="backlog">Backlog</option>
+              <option value="todo" selected>To Do</option>
+              <option value="inprogress">In Progress</option>
+              <option value="review">Review</option>
+              <option value="done">Done</option>
+            </select>
+          </div>
+          <div class="form-group"><label>Story Points</label><input class="form-input" type="number" id="task-points" value="3" min="1" max="13" /></div>
+        </div>
+        <div class="form-group"><label>Tags</label><input class="form-input" id="task-tags" placeholder="frontend, api, bug..." /></div>
+        <div class="task-form-actions">
+          <button class="btn-secondary" id="task-cancel">Cancel</button>
+          <button class="btn-primary-form" id="task-submit">Create Task (via RabbitMQ)</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast-container" id="toast-container"></div>
+
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
